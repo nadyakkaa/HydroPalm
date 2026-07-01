@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+
+    <title>Simulator Sensor</title>
+</head>
+
+<body>
+    <h1>Simulator Sensor Biohidrogen</h1>
+
+    <p id="status">Simulator belum berjalan</p>
+
+    <button onclick="mulaiSimulator()">
+        Mulai Simulator
+    </button>
+
+    <button onclick="hentikanSimulator()">
+        Hentikan Simulator
+    </button>
+
+    <script>
+        let intervalSimulator = null;
+
+        function buatDataSensor() {
+            return {
+                ph: Number(
+                    (6 + Math.random() * 1.5).toFixed(2)
+                ),
+
+                suhu: Number(
+                    (30 + Math.random() * 10).toFixed(2)
+                ),
+
+                volumeLimbah: Number(
+                    (400 + Math.random() * 100).toFixed(2)
+                ),
+
+                tekananGas: Number(
+                    (1 + Math.random()).toFixed(2)
+                ),
+
+                produksiBiohidrogen: Number(
+                    (10 + Math.random() * 10).toFixed(2)
+                ),
+
+                sumberData: "Simulasi"
+            };
+        }
+
+        async function kirimData() {
+            const dataSensor = buatDataSensor();
+
+            try {
+                const response = await fetch(
+                    "../api/sensor/create.php",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+
+                        body: JSON.stringify(dataSensor)
+                    }
+                );
+
+                const result = await response.json();
+
+                document.getElementById("status").textContent =
+                    result.message;
+            } catch (error) {
+                document.getElementById("status").textContent =
+                    "Gagal mengirim data";
+            }
+        }
+
+        function mulaiSimulator() {
+            if (intervalSimulator !== null) {
+                return;
+            }
+
+            kirimData();
+
+            intervalSimulator = setInterval(
+                kirimData,
+                5000
+            );
+
+            document.getElementById("status").textContent =
+                "Simulator aktif";
+        }
+
+        function hentikanSimulator() {
+            clearInterval(intervalSimulator);
+
+            intervalSimulator = null;
+
+            document.getElementById("status").textContent =
+                "Simulator berhenti";
+        }
+    </script>
+</body>
+</html>
