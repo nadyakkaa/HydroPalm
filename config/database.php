@@ -1,5 +1,10 @@
 <?php
 
+// PHP 8.1+ membuat mysqli melempar exception secara default. Endpoint di
+// proyek ini mengecek return value (false) untuk menangani error, jadi
+// mode error dikembalikan ke perilaku klasik di sini.
+mysqli_report(MYSQLI_REPORT_OFF);
+
 $host = "localhost";
 $username = "root";
 $password = "";

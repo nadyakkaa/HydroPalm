@@ -6,33 +6,27 @@ header("Access-Control-Allow-Methods: POST");
 header("Access-Control-Allow-Headers: Content-Type");
 
 require "../../config/database.php";
+require "../../helpers/response.php";
+require "../../helpers/notifikasi.php";
 
-$input = json_decode(
-    file_get_contents("php://input"),
-    true
-);
+$input = readJsonInput();
 
 if (
     !isset($input["ph"]) ||
     !isset($input["suhu"]) ||
     !isset($input["volumeLimbah"]) ||
     !isset($input["tekananGas"]) ||
+    !isset($input["volumeGasTangki"]) ||
     !isset($input["produksiBiohidrogen"])
 ) {
-    http_response_code(400);
-
-    echo json_encode([
-        "success" => false,
-        "message" => "Data sensor belum lengkap"
-    ]);
-
-    exit;
+    jsonError("Data sensor belum lengkap", 400);
 }
 
 $ph = floatval($input["ph"]);
 $suhu = floatval($input["suhu"]);
 $volumeLimbah = floatval($input["volumeLimbah"]);
 $tekananGas = floatval($input["tekananGas"]);
+$volumeGasTangki = floatval($input["volumeGasTangki"]);
 $produksiBiohidrogen = floatval(
     $input["produksiBiohidrogen"]
 );
@@ -47,33 +41,36 @@ $query = mysqli_prepare(
         Suhu,
         VolumeLimbah,
         TekananGas,
+        VolumeGasTangki,
         ProduksiBiohidrogen,
         SumberData
     )
-    VALUES (?, ?, ?, ?, ?, ?)"
+    VALUES (?, ?, ?, ?, ?, ?, ?)"
 );
 
 mysqli_stmt_bind_param(
     $query,
-    "ddddds",
+    "dddddds",
     $ph,
     $suhu,
     $volumeLimbah,
     $tekananGas,
+    $volumeGasTangki,
     $produksiBiohidrogen,
     $sumberData
 );
 
 if (mysqli_stmt_execute($query)) {
-    echo json_encode([
-        "success" => true,
-        "message" => "Data sensor berhasil disimpan"
-    ]);
-} else {
-    http_response_code(500);
+    $sensorId = mysqli_insert_id($db);
 
-    echo json_encode([
-        "success" => false,
-        "message" => "Data sensor gagal disimpan"
+    evaluasiDanSimpanNotifikasi($db, $sensorId, [
+        "suhu" => $suhu,
+        "ph" => $ph,
+        "tekananGas" => $tekananGas,
+        "volumeGasTangki" => $volumeGasTangki,
     ]);
+
+    jsonSuccess(["id" => $sensorId], ["message" => "Data sensor berhasil disimpan"]);
+} else {
+    jsonError("Data sensor gagal disimpan", 500);
 }
